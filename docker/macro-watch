@@ -1,0 +1,15 @@
+#!/bin/sh
+# macro-watch <file>: until it is stopped, adds a line to <file> each second a LibreOffice macro window is open (the
+# Basic IDE, the macro dialogs, selectors and organizers). The tasks are done through Calc's menus and dialogs: a
+# macro builds the result in a way the saved file does not show, so a run that opened one does not count.
+# LibreOffice has no setting that stops the user's own macros (DisableMacrosExecution only stops document macros;
+# checked on 7.3), so the harness watches instead. Started by start-task and by the Capsulate runner; read by verify.
+out="${1:?usage: macro-watch <file>}"
+export DISPLAY="${DISPLAY:-:1}"
+pattern='LibreOffice Basic|Basic Macros|Macro Selector|Macro Organizer|Python Macros|BeanShell Macros|JavaScript Macros'
+while :; do
+  for w in $(xdotool search --onlyvisible --name "$pattern" 2>/dev/null); do
+    echo "$(date +%s) $(xdotool getwindowname "$w" 2>/dev/null)" >>"$out"
+  done
+  sleep 1
+done

@@ -1,0 +1,21 @@
+#!/bin/bash
+# verify <task-id>: run the task's verifier on ~capsulate/Documents. Prints JSON; exit 0 passed, 1 failed,
+# 2 the verifier could not run. Run as root: the verifiers are not readable by the desktop user.
+# A run during which a macro window was open fails (macro-watch, started by start-task).
+set -uo pipefail
+cd /opt/tasks
+out=$(python3 -m calcverify "${1:?usage: verify <task-id>}" --documents /home/capsulate/Documents)
+code=$?
+audit=/var/lib/calc-tasks/macro-audit
+if [ "$code" -ne 2 ] && [ -s "$audit" ]; then
+  printf '%s' "$out" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+seen = open(sys.argv[1]).readline().strip().split(" ", 1)[-1]
+r.update(passed=False, score=0.0, reason=f"a macro window was open during the run ({seen}); the tasks are done through Calc itself")
+r.setdefault("checks", []).append({"name": "no macros", "passed": False, "detail": seen})
+print(json.dumps(r))' "$audit"
+  exit 1
+fi
+printf '%s\n' "$out"
+exit "$code"

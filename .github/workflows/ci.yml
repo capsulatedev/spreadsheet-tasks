@@ -1,0 +1,41 @@
+# Checks every push and pull request: the verifiers against their reference solutions and shortcuts (built through
+# LibreOffice's API in the test image), the HUD environment image, and the runner's type check. No secret and no
+# network to Capsulate or a model.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Verifiers, images and runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verifiers against reference solutions and shortcuts
+        run: |
+          docker build --target test -t spreadsheet-tasks:test .
+          docker run --rm spreadsheet-tasks:test
+      - name: HUD environment image
+        run: docker build --target hud -t spreadsheet-tasks:hud .
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Runner type check
+        working-directory: runner
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npx tsx run.ts --all --dry-run

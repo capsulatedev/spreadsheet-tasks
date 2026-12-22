@@ -1,0 +1,9 @@
+Order;Return date;Units returned;Reason
+SO-1010;06.10.2026;2;Defective
+SO-1020;15.10.2026;1;Changed mind
+SO-1021;26.10.2026;1;Changed mind
+SO-1029;07.11.2026;2;Wrong size
+SO-1028;11.11.2026;1;Damaged in transit
+SO-1029;11.11.2026;1;Wrong colour
+SO-1046;12.12.2026;1;Wrong size
+SO-1056;31.12.2026;1;Ordered twice

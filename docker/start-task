@@ -1,0 +1,48 @@
+#!/bin/bash
+# start-task <task-id>: the task's start state. Closes Calc, puts the untouched start files in
+# ~capsulate/Documents (nothing else), opens the workbook in Calc maximized, and prints the instruction.
+# Run as root (docker exec runs as root). About 3 to 6 seconds.
+set -euo pipefail
+
+task="${1:?usage: start-task <task-id>}"
+docs=/home/capsulate/Documents
+(cd /opt/tasks && python3 -m calcverify --list) >/tmp/tasks.json
+python3 - "$task" >/tmp/task.env <<'PY' || { echo "unknown task: $task" >&2; exit 2; }
+import json, shlex, sys
+tasks = {t["id"]: t for t in json.load(open("/tmp/tasks.json"))}
+t = tasks[sys.argv[1]]
+print(f"start_files={shlex.quote(' '.join(t['startFiles']))}")
+print(f"instruction={shlex.quote(t['instruction'])}")
+PY
+# shellcheck disable=SC1091
+. /tmp/task.env
+
+pkill -f '^/bin/sh /usr/local/bin/macro-watch ' >/dev/null 2>&1 || true
+install -d -m 0700 /var/lib/calc-tasks
+rm -f /var/lib/calc-tasks/macro-audit
+pkill -u capsulate -f soffice.bin >/dev/null 2>&1 || true
+for _ in $(seq 1 50); do pgrep -u capsulate -f soffice.bin >/dev/null || break; sleep 0.1; done
+rm -rf "$docs" /home/capsulate/.config/libreoffice/4/user/backup
+install -d -o capsulate -g capsulate "$docs"
+for f in $start_files; do
+  install -o capsulate -g capsulate -m 0644 "/opt/tasks/calcverify/start/$f" "$docs/$f"
+done
+
+# setsid -f detaches Calc completely, so nothing keeps this script's output open (a caller reading it would hang).
+su capsulate -c "cd ~ && DISPLAY=:1 setsid -f soffice --calc --norestore '$docs/larkspur-q4.ods' </dev/null >/tmp/soffice.log 2>&1" </dev/null
+win=""
+for _ in $(seq 1 300); do
+  win=$(DISPLAY=:1 xdotool search --onlyvisible --name 'larkspur-q4' 2>/dev/null | head -1 || true)
+  [ -n "$win" ] && break
+  sleep 0.1
+done
+if [ -z "$win" ]; then
+  echo "Calc did not open the workbook within 30 s" >&2
+  exit 1
+fi
+DISPLAY=:1 wmctrl -i -r "$win" -b add,maximized_vert,maximized_horz || true
+DISPLAY=:1 xdotool windowactivate "$win" >/dev/null 2>&1 || true
+# From here on, a macro window fails the run (macro-watch; verify reads the file).
+DISPLAY=:1 setsid -f /usr/local/bin/macro-watch /var/lib/calc-tasks/macro-audit </dev/null >/dev/null 2>&1
+sleep 1
+echo "$instruction"
