@@ -6,8 +6,9 @@ how; anything we have not measured yet says so.
 
 ## The reset
 
-A task starts from the same state every time: the Documents folder holds only the untouched start files
-(`larkspur-q4.ods`, and `returns.csv` for the returns task), and the workbook is open in LibreOffice Calc, maximized.
+A task starts from the same state every time: the Documents folder holds only the task's untouched start files
+(the workbook `larkspur-q4.ods`, and for some tasks a file to bring in), and the workbook is open in LibreOffice Calc,
+maximized.
 
 - **Docker image** (`start-task <task-id>`): closes Calc, deletes and recreates `~/Documents` from the read-only
   copies in `/opt/tasks`, removes Calc's backup folder, opens the workbook and waits for its window. About 4 to 7
@@ -75,15 +76,17 @@ Per task:
 
 One run per task: Claude (`claude-opus-5-6`, medium effort) on a fresh `ubuntu-22.04-desktop` capsule, 2 cores and
 4 GB, with only screenshot, mouse and keyboard tools, runner from commit `3231e9a`. Recordings, transcripts, run
-records and the saved workbooks are kept with the release of the runs.
+records and the saved workbooks are kept with the release of the runs. The prompt then did not yet say to leave
+macros and scripts alone (that sentence came after these runs); neither demo run used one.
 
 | Task | Verifier then | Model turns | Agent time | Cost (USD) |
 |---|---|---|---|---|
 | demo-margin-percent | passed | 5 | 23 s | 0.06 |
 | demo-dollar-format-xlsx | passed | 8 | 38 s | 0.16 |
 
-- **Headroom.** The strongest model solved every task, most in under a minute, at medium effort. The set shows the
-  environment, the resets and the verifiers; it is not hard enough to measure frontier models.
+- **Headroom.** Across all twelve tasks, the ten for sale included, the strongest model solved all but one through
+  the screen, most in under a minute, at medium effort; the one left was stopped by a drag bug of ours, not by the
+  task. The set shows the environment, the resets and the verifiers; it is not hard enough to measure frontier models.
 
 ## What the tasks do not cover
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import subprocess
 import sys
 import zipfile
@@ -11,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from calcverify import data
-from calcverify.core import START_RETURNS, START_WORKBOOK
+from calcverify.core import START_WORKBOOK
 from calcverify.ods import Range, addr, col_letters, load, parse_addr, parse_range
 from calcverify.recalc import recalc, rewrite
 
@@ -40,17 +39,6 @@ def test_start_workbook():
     assert all(wb.sheet("Orders").get((o.row, data.O_AMOUNT)).formula for o in orders)
     prices = [p.price for p in data.products(wb)]
     assert len(set(prices)) == len(prices), "no ties, so one sort order is right"
-    lines = data.returns(START_RETURNS)
-    assert len(lines) == 8 and max(data.returned_units(lines).values()) > max(line.units for line in lines if line.order == lines[0].order) - 1
-    assert any(n > 1 for n in _counts(lines).values()), "an order returned twice makes a plain lookup wrong"
-    assert all(isinstance(line.date, dt.date) for line in lines)
-
-
-def _counts(lines):
-    out = {}
-    for line in lines:
-        out[line.order] = out.get(line.order, 0) + 1
-    return out
 
 
 def test_workbook_rebuilds_the_same():

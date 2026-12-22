@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
-import io
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Dict, List
+from typing import List
 
 from .ods import Workbook
 
@@ -55,14 +52,6 @@ class Rep:
     quota: float
 
 
-@dataclass(frozen=True)
-class ReturnLine:
-    order: str
-    date: dt.date
-    units: int
-    reason: str
-
-
 def orders(wb: Workbook) -> List[Order]:
     sh = wb.sheet("Orders")
     out = []
@@ -92,23 +81,4 @@ def reps(wb: Workbook) -> List[Rep]:
     while sh.value((r, R_NAME)):
         out.append(Rep(r, str(sh.value((r, 0))), str(sh.value((r, 1))), float(sh.value((r, 2)))))
         r += 1
-    return out
-
-
-def returns(path: Path) -> List[ReturnLine]:
-    text = path.read_bytes().decode("utf-8")
-    rows = list(csv.reader(io.StringIO(text), delimiter=";"))
-    out = []
-    for row in rows[1:]:
-        if not row:
-            continue
-        d, m, y = (int(x) for x in row[1].split("."))
-        out.append(ReturnLine(row[0], dt.date(y, m, d), int(row[2]), row[3]))
-    return out
-
-
-def returned_units(lines: List[ReturnLine]) -> Dict[str, int]:
-    out: Dict[str, int] = {}
-    for line in lines:
-        out[line.order] = out.get(line.order, 0) + line.units
     return out

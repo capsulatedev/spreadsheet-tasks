@@ -17,7 +17,6 @@ from .recalc import Edit, RecalcError, recalc, rewrite, safe_name, scratch_dir
 
 START_DIR = Path(__file__).resolve().parent / "start"
 START_WORKBOOK = START_DIR / "larkspur-q4.ods"
-START_RETURNS = START_DIR / "returns.csv"
 WORKBOOK_NAME = "larkspur-q4.ods"
 TOL = 0.005  # money is compared to half a cent
 

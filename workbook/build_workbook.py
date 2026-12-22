@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Build the start workbook of the spreadsheet taskset: larkspur-q4.ods and returns.csv.
+"""Build the start files of the spreadsheet taskset: larkspur-q4.ods, and the extra files some tasks start with.
 
 Larkspur Trail Supply is a made-up outdoor retailer; every name and figure here is invented. The data comes from a
 fixed seed, so a rebuild gives the same cells. The script writes a flat OpenDocument file (.fods) and lets headless
 LibreOffice save it as .ods, so the start file is one LibreOffice itself wrote, as an office worker's file would be.
 
-    python3 build_workbook.py            # writes ../calcverify/start/larkspur-q4.ods and returns.csv
+    python3 build_workbook.py            # writes ../calcverify/start/larkspur-q4.ods and the extra files
     python3 build_workbook.py --check    # exits 1 if a rebuild would change the cells of the committed files
+
+An extra file comes from a module start_<task>.py next to this script, with NAME (the file name) and
+content(orders) -> bytes; it gets the same orders the workbook holds.
 
 Needs LibreOffice (soffice on PATH or SOFFICE=/path/to/soffice).
 """
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib.util
 import random
 import shutil
 import sys
@@ -26,7 +30,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 START = HERE.parent / "calcverify" / "start"
 WORKBOOK = "larkspur-q4.ods"
-RETURNS = "returns.csv"
 SEED = 20261222
 
 REPS = [
@@ -89,30 +92,16 @@ def make_orders(rng: random.Random) -> list[dict]:
     return orders
 
 
-def make_returns(rng: random.Random, orders: list[dict]) -> list[dict]:
-    """Returns of shipped orders: eight lines, one order returned in two parts (a plain lookup misses the second)."""
-    shipped = [o for o in orders if o["status"] == "Shipped" and o["units"] >= 2]
-    picks = rng.sample(shipped, 7)
-    lines = []
-    for o in picks:
-        lines.append({"order": o["id"], "date": o["date"] + dt.timedelta(days=rng.randrange(5, 20)), "units": rng.randrange(1, o["units"])})
-    # The second part of the first return: the order had at least two units left.
-    first = next(o for o in picks if o["units"] - lines[0]["units"] >= 1)
-    k = picks.index(first)
-    lines.append({"order": first["id"], "date": lines[k]["date"] + dt.timedelta(days=4), "units": 1})
-    reasons = ["Wrong size", "Damaged in transit", "Changed mind", "Wrong size", "Defective", "Ordered twice", "Changed mind", "Wrong colour"]
-    for line, reason in zip(lines, reasons):
-        line["reason"] = reason
-    lines.sort(key=lambda r: (r["date"], r["order"]))
-    return lines
-
-
-def returns_csv(lines: list[dict]) -> str:
-    """A European export: semicolons and day.month.year dates, as an accounting tool writes it."""
-    out = ["Order;Return date;Units returned;Reason"]
-    for r in lines:
-        out.append(f"{r['order']};{r['date'].strftime('%d.%m.%Y')};{r['units']};{r['reason']}")
-    return "\r\n".join(out) + "\r\n"
+def extra_files() -> list:
+    """The modules start_<task>.py beside this script, in name order."""
+    mods = []
+    for path in sorted(HERE.glob("start_*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mods.append(mod)
+    return mods
 
 
 # ---- flat OpenDocument ----------------------------------------------------------------------------------------------
@@ -220,7 +209,6 @@ def fods(orders: list[dict]) -> str:
 def build(dest: Path) -> None:
     rng = random.Random(SEED)
     orders = make_orders(rng)
-    returns = make_returns(rng, orders)
     from calcverify.recalc import recalc  # the verifiers' own path: a private profile that recalculates on load
 
     with tempfile.TemporaryDirectory(prefix="larkspur-") as tmp:
@@ -229,7 +217,8 @@ def build(dest: Path) -> None:
         (built,) = recalc([src], Path(tmp))
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(built, dest / WORKBOOK)
-    (dest / RETURNS).write_bytes(returns_csv(returns).encode("utf-8"))
+    for mod in extra_files():
+        (dest / mod.NAME).write_bytes(mod.content(orders))
 
 
 def main() -> int:
@@ -238,17 +227,19 @@ def main() -> int:
     args = ap.parse_args()
     if not args.check:
         build(START)
-        print(f"wrote {START / WORKBOOK} and {START / RETURNS}")
+        print("wrote " + ", ".join(str(START / n) for n in [WORKBOOK] + [m.NAME for m in extra_files()]))
         return 0
     from calcverify.ods import load
 
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp))
-        same_csv = (Path(tmp) / RETURNS).read_bytes() == (START / RETURNS).read_bytes()
+        same_files = {m.NAME: (Path(tmp) / m.NAME).read_bytes() == (START / m.NAME).read_bytes() for m in extra_files()}
         a, b = load(Path(tmp) / WORKBOOK), load(START / WORKBOOK)
         same_cells = all(a.sheet(n).snapshot() == b.sheet(n).snapshot() for n in a.sheet_names()) and a.sheet_names() == b.sheet_names()
-    print(f"returns.csv {'same' if same_csv else 'DIFFERS'}; workbook cells {'same' if same_cells else 'DIFFER'}")
-    return 0 if same_csv and same_cells else 1
+    for name, same in same_files.items():
+        print(f"{name} {'same' if same else 'DIFFERS'}")
+    print(f"workbook cells {'same' if same_cells else 'DIFFER'}")
+    return 0 if same_cells and all(same_files.values()) else 1
 
 
 if __name__ == "__main__":

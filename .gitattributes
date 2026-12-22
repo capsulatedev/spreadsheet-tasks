@@ -1,4 +1,4 @@
-# FEAT-138: the returns file is exported with CRLF line ends on purpose (part of the import task).
-calcverify/start/returns.csv -text
+# Start files are kept byte for byte: a CSV keeps the CRLF line ends of the tool that exported it.
+calcverify/start/*.csv -text
 *.ods binary
 *.xlsx binary
