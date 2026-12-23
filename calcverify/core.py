@@ -27,6 +27,23 @@ CONTEXT = (
     "through Calc's own menus, dialogs, mouse and keyboard; do not write or run macros or scripts."
 )
 
+# Tasks that also use LibreOffice Writer say so.
+def context_office(workbook: str, what: str) -> str:
+    """CONTEXT_OFFICE for a task that starts from another workbook."""
+    return (
+        f"You are using an Ubuntu desktop. The workbook {workbook}, {what}, is open in LibreOffice Calc. It is in the "
+        "Documents folder of your home folder. Work through LibreOffice's own menus, dialogs, mouse and keyboard (Calc, "
+        "and Writer where the task needs it); do not write or run macros or scripts, and do not open a terminal."
+    )
+
+
+CONTEXT_OFFICE = (
+    "You are using an Ubuntu desktop. The workbook larkspur-q4.ods, the Q4 2026 orders of Larkspur Trail Supply (a "
+    "small outdoor retailer), is open in LibreOffice Calc. It is in the Documents folder of your home folder. Work "
+    "through LibreOffice's own menus, dialogs, mouse and keyboard (Calc, and Writer where the task needs it); do not "
+    "write or run macros or scripts, and do not open a terminal."
+)
+
 
 @dataclass
 class Check:
@@ -71,11 +88,15 @@ class Task:
     start_files: Tuple[str, ...] = (WORKBOOK_NAME,)  # files placed in the Documents folder before the run
     skills: Tuple[str, ...] = ()  # what the GUI work involves, for the README table
     shortcuts: Tuple[str, ...] = ()  # task-specific shortcuts the tests try against the verifier
+    group: str = "sample"  # "sample": the ten tasks and two demos; "hard": the long tasks; "frontier": the hardest
+    keep: Tuple[str, ...] = ()  # other files the task asks for besides `output` (a CSV copy, a memo), kept with a run
+    context: str = CONTEXT  # what the prompt says about the desktop, before the instruction
+    start: str = WORKBOOK_NAME  # the workbook open in Calc at the start, the one the agent edits and the checks compare with
 
     @property
     def prompt(self) -> str:
         """The whole prompt an agent gets: the desktop it is on, then the instruction."""
-        return f"{CONTEXT}\n\n{self.instruction}"
+        return f"{self.context}\n\n{self.instruction}"
 
 
 class Context:
@@ -92,6 +113,11 @@ class Context:
         self.wb: Optional[Workbook] = None
         self._perturbed = 0
         self.base = workdir / "base.ods"
+
+    @property
+    def documents(self) -> Path:
+        """The Documents folder the agent saved into (the folder of the task's output file)."""
+        return self.output.parent
 
     # ---- recording checks ----
 
@@ -162,18 +188,21 @@ class Context:
 
     # ---- common checks ----
 
-    def sheets(self, required: Sequence[str], new: Sequence[str] = ()) -> None:
-        """The start sheets are all there, plus exactly the new ones the task asks for."""
+    def sheets(self, required: Sequence[str], new: Sequence[str] = (), helpers: bool = False) -> None:
+        """The start sheets are all there, plus exactly the new ones the task asks for (and any others, with helpers)."""
         assert self.wb is not None
         have = self.wb.sheet_names()
         missing = [s for s in required if s not in have]
         self.require("sheets kept", not missing, f"sheet{'s' if len(missing) > 1 else ''} {', '.join(missing)} missing")
         extra = [s for s in have if s not in required and s not in new]
-        self.check("no unexpected sheets", not extra, f"unexpected sheet{'s' if len(extra) > 1 else ''}: {', '.join(extra)}" if extra else "")
+        if not helpers:
+            self.check("no unexpected sheets", not extra, f"unexpected sheet{'s' if len(extra) > 1 else ''}: {', '.join(extra)}" if extra else "")
         absent = [s for s in new if s not in have]
         self.require("new sheets added", not absent, f"no sheet named {', '.join(absent)}" if absent else "")
 
-    def unchanged(self, allow: Optional[Dict[str, Iterable[str]]] = None, sheets: Optional[Sequence[str]] = None, label: str = "") -> bool:
+    def unchanged(
+        self, allow: Optional[Dict[str, Iterable[str]]] = None, sheets: Optional[Sequence[str]] = None, label: str = "", where: str = "outside the task"
+    ) -> bool:
         """Every start cell keeps its value and formula, except in the allowed ranges ('Orders': ['J1:K61'])."""
         assert self.wb is not None
         allowed: Dict[str, List[Range]] = {s: [parse_range(r) for r in rs] for s, rs in (allow or {}).items()}
@@ -194,7 +223,7 @@ class Context:
                         diffs.append(f"{name}!{addr(*rc)} {_show(b)} -> {_show(a)}")
         detail = ""
         if diffs:
-            detail = f"{len(diffs)} cell{'s' if len(diffs) > 1 else ''} outside the task changed: " + "; ".join(diffs[:4]) + (" ..." if len(diffs) > 4 else "")
+            detail = f"{len(diffs)} cell{'s' if len(diffs) > 1 else ''} {where} changed: " + "; ".join(diffs[:4]) + (" ..." if len(diffs) > 4 else "")
         return self.check(label or "nothing else changed", not diffs, detail)
 
     def formulas(self, sheet: Sheet, cells: Iterable[Tuple[int, int]], label: str) -> bool:
@@ -239,10 +268,10 @@ def _show(key: Optional[Tuple]) -> str:
     return f"={formula[1:]}" if formula else _val(value)
 
 
-def run(task: Task, output: Path, start: Path = START_WORKBOOK, keep: bool = False) -> Result:
+def run(task: Task, output: Path, start: Optional[Path] = None, keep: bool = False) -> Result:
     t0 = time.monotonic()
     workdir = scratch_dir()
-    ctx = Context(task, output, workdir, start)
+    ctx = Context(task, output, workdir, start or START_DIR / task.start)
     error = False
     try:
         task.check(ctx)

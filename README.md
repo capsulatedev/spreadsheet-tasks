@@ -54,8 +54,10 @@ npm start -- demo-margin-percent             # Claude does it; stops at 3 USD of
 ```
 
 `--by-hand` needs no Anthropic key and fits a Free account (`SIZE=1c2g`, one capsule, 60 minutes). A run writes
-`runs/<time>/<task>/`: `recording.mp4`, `transcript.json` (every action and progress note), `run.json` (times,
-cost, verifier result) and the saved workbook.
+`runs/<time>/<model>-<effort>/<task>/01/`: `recording.mp4`, `transcript.json` (every action and progress note),
+`run.json` (times, cost, tokens, verifier result) and every file the run left in `Documents/`. `MODELS` (a list of
+`model:effort`), `--repeat` and `--parallel` run several models several times into one folder (`--out`), and
+`npx tsx table.ts <folder>` writes their pass-rate table.
 
 ## Run it on HUD
 

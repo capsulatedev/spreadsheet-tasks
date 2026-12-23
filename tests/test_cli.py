@@ -24,8 +24,12 @@ def test_list():
     assert [t["id"] for t in tasks if t["public"]] == ["demo-dollar-format-xlsx", "demo-margin-percent"]
     private = [t for t in tasks if not t["public"]]
     if private:  # the full set; the public repository holds only the two demos
-        assert len(private) == 10
-        assert [t["difficulty"] for t in private].count("hard") == 3
+        sample = [t for t in private if t["group"] == "sample"]
+        assert len(sample) == 10
+        assert [t["difficulty"] for t in sample].count("hard") == 3
+        assert len([t for t in private if t["group"] == "hard"]) == 5  # the long tasks of the pass-rate table
+        assert len([t for t in private if t["group"] == "frontier"]) >= 1  # the hardest long tasks
+    assert all(not t["public"] for t in tasks if t["group"] != "sample")
     for t in tasks:
         assert t["instruction"] and "—" not in t["instruction"] and "–" not in t["instruction"]
 

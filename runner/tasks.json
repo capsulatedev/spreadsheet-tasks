@@ -3,11 +3,14 @@
     "id": "demo-dollar-format-xlsx",
     "title": "Dollar format and an Excel copy for finance",
     "difficulty": "easy",
+    "group": "sample",
     "public": true,
     "output": "larkspur-q4-finance.xlsx",
+    "keep": [],
     "startFiles": [
       "larkspur-q4.ods"
     ],
+    "workbook": "larkspur-q4.ods",
     "instruction": "On the Orders sheet, format the Unit Price and Amount columns as US dollars with two decimals, like $1,234.50. Then save a copy of the workbook in Excel format as larkspur-q4-finance.xlsx in the Documents folder.",
     "prompt": "You are using an Ubuntu desktop. The workbook larkspur-q4.ods, the Q4 2026 orders of Larkspur Trail Supply (a small outdoor retailer), is open in LibreOffice Calc. It is in the Documents folder of your home folder. Work through Calc's own menus, dialogs, mouse and keyboard; do not write or run macros or scripts.\n\nOn the Orders sheet, format the Unit Price and Amount columns as US dollars with two decimals, like $1,234.50. Then save a copy of the workbook in Excel format as larkspur-q4-finance.xlsx in the Documents folder."
   },
@@ -15,11 +18,14 @@
     "id": "demo-margin-percent",
     "title": "Margin percentage per product",
     "difficulty": "medium",
+    "group": "sample",
     "public": true,
     "output": "larkspur-q4.ods",
+    "keep": [],
     "startFiles": [
       "larkspur-q4.ods"
     ],
+    "workbook": "larkspur-q4.ods",
     "instruction": "On the Products sheet, add a Margin % column in column F with the header Margin % in F1. For each product it is the List Price minus the Unit Cost, divided by the List Price, shown as a percentage with one decimal place, like 53.7%. Use formulas. Save the workbook when you are done, keeping it as larkspur-q4.ods in the Documents folder.",
     "prompt": "You are using an Ubuntu desktop. The workbook larkspur-q4.ods, the Q4 2026 orders of Larkspur Trail Supply (a small outdoor retailer), is open in LibreOffice Calc. It is in the Documents folder of your home folder. Work through Calc's own menus, dialogs, mouse and keyboard; do not write or run macros or scripts.\n\nOn the Products sheet, add a Margin % column in column F with the header Margin % in F1. For each product it is the List Price minus the Unit Cost, divided by the List Price, shown as a percentage with one decimal place, like 53.7%. Use formulas. Save the workbook when you are done, keeping it as larkspur-q4.ods in the Documents folder."
   }

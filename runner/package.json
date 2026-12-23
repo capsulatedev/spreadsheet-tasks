@@ -6,7 +6,9 @@
   "description": "Records Claude solving the spreadsheet tasks on Capsulate desktop capsules and grades each run.",
   "scripts": {
     "start": "tsx run.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsx --test batch.test.ts",
+    "table": "tsx table.ts",
+    "test": "tsx --test batch.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

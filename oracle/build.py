@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from calcverify.core import START_DIR, START_WORKBOOK  # noqa: E402
-from common import WB, Office, hardcode, set_cell  # noqa: E402
+from common import Office, hardcode, set_cell  # noqa: E402
 
 # The default edit outside a task's region, applied to the solution (a task's STRAY overrides it).
 STRAY = ("Orders", "G10", 12.34)
@@ -89,7 +89,7 @@ def build(out: Path) -> Dict[str, Dict[str, bool]]:
                     shutil.copyfile(START_DIR / f, folder / f)
                 want[name] = passes
                 if edit is not None:
-                    doc = o.open(folder / WB)
+                    doc = o.open(folder / task.start)
                     try:
                         edit(o, doc)
                         if save:

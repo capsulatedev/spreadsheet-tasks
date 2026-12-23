@@ -72,7 +72,7 @@ Per task:
 | demo-margin-percent | no decimal place; margin over cost instead of over price |
 
 
-## The recorded runs (2026-12-22)
+## The recorded runs (2026-12-22, one rerun 2026-12-23)
 
 One run per task: Claude (`claude-opus-5-6`, medium effort) on a fresh `ubuntu-22.04-desktop` capsule, 2 cores and
 4 GB, with only screenshot, mouse and keyboard tools, runner from commit `3231e9a`. Recordings, transcripts, run
@@ -84,9 +84,9 @@ macros and scripts alone (that sentence came after these runs); neither demo run
 | demo-margin-percent | passed | 5 | 23 s | 0.06 |
 | demo-dollar-format-xlsx | passed | 8 | 38 s | 0.16 |
 
-- **Headroom.** Across all twelve tasks, the ten for sale included, the strongest model solved all but one through
-  the screen, most in under a minute, at medium effort; the one left was stopped by a drag bug of ours, not by the
-  task. The set shows the environment, the resets and the verifiers; it is not hard enough to measure frontier models.
+- **Headroom.** Across all twelve tasks, the ten for sale included, the strongest model solved every one through the
+  screen, most in under a minute, at medium effort (one of them on a rerun, after a drag bug of ours was fixed). The
+  set shows the environment, the resets and the verifiers; it is not hard enough to measure frontier models.
 
 ## What the tasks do not cover
 

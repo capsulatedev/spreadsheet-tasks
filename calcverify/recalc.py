@@ -11,6 +11,8 @@ reads those inputs moves; a typed number does not. That is how "use formulas" is
 
 from __future__ import annotations
 
+import datetime as dt
+
 import os
 import re
 import shutil
@@ -54,6 +56,12 @@ def recalc(paths: List[Path], workdir: Path) -> List[Path]:
 
     Each input must have a distinct file stem; the copies land in workdir/out.
     """
+    return convert(paths, workdir, "ods")
+
+
+def convert(paths: List[Path], workdir: Path, to: str) -> List[Path]:
+    """Open each file in one headless LibreOffice run, in a private profile, and save it as `to` (a file extension
+    such as ods or odt, or 'ext:Filter Name'). Returns the copies in workdir/out, in order."""
     stems = [p.stem for p in paths]
     if len(set(stems)) != len(stems):
         raise ValueError("recalc needs distinct file names")
@@ -75,7 +83,7 @@ def recalc(paths: List[Path], workdir: Path) -> List[Path]:
         "--nodefault",
         "--nolockcheck",
         "--convert-to",
-        "ods",
+        to,
         "--outdir",
         str(out),
         *[str(p) for p in paths],
@@ -85,8 +93,9 @@ def recalc(paths: List[Path], workdir: Path) -> List[Path]:
     except subprocess.TimeoutExpired as e:
         raise RecalcError(f"LibreOffice did not finish within {RECALC_TIMEOUT} s") from e
     results = []
+    ext = to.split(":", 1)[0]
     for p in paths:
-        dest = out / f"{p.stem}.ods"
+        dest = out / f"{p.stem}.{ext}"
         if not dest.is_file() or dest.stat().st_size == 0:
             tail = (proc.stderr or b"").decode("utf-8", "replace").strip()[-400:]
             raise RecalcError(f"LibreOffice could not open {p.name} (exit {proc.returncode}){': ' + tail if tail else ''}")
@@ -96,7 +105,7 @@ def recalc(paths: List[Path], workdir: Path) -> List[Path]:
 
 # ---- perturbation -----------------------------------------------------------------------------------------------------
 
-Edit = Dict[Tuple[str, str], Union[float, str]]  # (sheet, 'C3') -> new value
+Edit = Dict[Tuple[str, str], Union[float, str, dt.date]]  # (sheet, "C3") -> new value
 
 
 def _register_namespaces(raw: bytes) -> List[Tuple[str, str]]:
@@ -207,7 +216,7 @@ def _expand_cell(row: ET.Element, col_index: int) -> ET.Element:
     return new
 
 
-def _set_value(cell: ET.Element, value: Union[float, str]) -> None:
+def _set_value(cell: ET.Element, value: Union[float, str, dt.date]) -> None:
     for k in list(cell.attrib):
         if k.startswith("{%s}" % NS["office"]) or k == q("table:formula") or k.startswith("{%s}" % NS["calcext"]):
             del cell.attrib[k]
@@ -218,6 +227,10 @@ def _set_value(cell: ET.Element, value: Union[float, str]) -> None:
     if isinstance(value, str):
         cell.set(q("office:value-type"), "string")
         p.text = value
+    elif isinstance(value, dt.date):
+        cell.set(q("office:value-type"), "date")
+        cell.set(q("office:date-value"), value.isoformat())
+        p.text = value.isoformat()
     else:
         cell.set(q("office:value-type"), "float")
         cell.set(q("office:value"), repr(float(value)))

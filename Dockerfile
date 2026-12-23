@@ -22,10 +22,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SCREEN=1280x800x24
 
 # LibreOffice is installed unmodified from Ubuntu's archive (MPL 2.0 with LGPL parts; licence texts under
-# /usr/share/doc/libreoffice*). No Microsoft core fonts: Liberation and DejaVu cover the workbook.
+# /usr/share/doc/libreoffice*). No Microsoft core fonts: Liberation and DejaVu cover the workbook. Writer is there for
+# tasks that read or write a Writer document (the same packages as the Capsulate desktop).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libreoffice-calc libreoffice-gtk3 libreoffice-style-breeze \
+      libreoffice-calc libreoffice-writer libreoffice-gtk3 libreoffice-style-breeze \
       xvfb x11vnc openbox xdotool wmctrl x11-utils dbus-x11 at-spi2-core \
       fonts-liberation2 fonts-dejavu-core \
       python3 ca-certificates procps \

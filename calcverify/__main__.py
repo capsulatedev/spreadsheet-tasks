@@ -30,7 +30,7 @@ def main(argv=None) -> int:
         print(
             json.dumps(
                 [
-                    {"id": t.id, "title": t.title, "difficulty": t.difficulty, "public": t.public, "output": t.output, "startFiles": list(t.start_files), "instruction": t.instruction, "prompt": t.prompt}
+                    {"id": t.id, "title": t.title, "difficulty": t.difficulty, "group": t.group, "public": t.public, "output": t.output, "keep": list(t.keep), "startFiles": list(t.start_files), "workbook": t.start, "instruction": t.instruction, "prompt": t.prompt}
                     for t in TASKS.values()
                 ],
                 indent=2,

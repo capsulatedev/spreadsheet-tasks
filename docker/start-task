@@ -12,6 +12,7 @@ import json, shlex, sys
 tasks = {t["id"]: t for t in json.load(open("/tmp/tasks.json"))}
 t = tasks[sys.argv[1]]
 print(f"start_files={shlex.quote(' '.join(t['startFiles']))}")
+print(f"workbook={shlex.quote(t.get('workbook', 'larkspur-q4.ods'))}")
 print(f"instruction={shlex.quote(t['instruction'])}")
 PY
 # shellcheck disable=SC1091
@@ -29,10 +30,10 @@ for f in $start_files; do
 done
 
 # setsid -f detaches Calc completely, so nothing keeps this script's output open (a caller reading it would hang).
-su capsulate -c "cd ~ && DISPLAY=:1 setsid -f soffice --calc --norestore '$docs/larkspur-q4.ods' </dev/null >/tmp/soffice.log 2>&1" </dev/null
+su capsulate -c "cd ~ && DISPLAY=:1 setsid -f soffice --calc --norestore '$docs/$workbook' </dev/null >/tmp/soffice.log 2>&1" </dev/null
 win=""
 for _ in $(seq 1 300); do
-  win=$(DISPLAY=:1 xdotool search --onlyvisible --name 'larkspur-q4' 2>/dev/null | head -1 || true)
+  win=$(DISPLAY=:1 xdotool search --onlyvisible --name "${workbook%.ods}" 2>/dev/null | head -1 || true)
   [ -n "$win" ] && break
   sleep 0.1
 done

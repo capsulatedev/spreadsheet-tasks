@@ -9,7 +9,9 @@ LibreOffice save it as .ods, so the start file is one LibreOffice itself wrote, 
     python3 build_workbook.py --check    # exits 1 if a rebuild would change the cells of the committed files
 
 An extra file comes from a module start_<task>.py next to this script, with NAME (the file name) and
-content(orders) -> bytes; it gets the same orders the workbook holds.
+content(orders) -> bytes, or FILES (file name -> such a function) for a task with several; each gets the same orders
+the workbook holds. A Writer document (.odt) is checked by its text,
+since LibreOffice stamps each save with the time.
 
 Needs LibreOffice (soffice on PATH or SOFFICE=/path/to/soffice).
 """
@@ -90,6 +92,15 @@ def make_orders(rng: random.Random) -> list[dict]:
             }
         )
     return orders
+
+
+def files_of(mod) -> dict:
+    """File name -> content(orders) of one start_<task>.py module."""
+    return dict(mod.FILES) if hasattr(mod, "FILES") else {mod.NAME: mod.content}
+
+
+def extra_names() -> list:
+    return [name for mod in extra_files() for name in files_of(mod)]
 
 
 def extra_files() -> list:
@@ -218,7 +229,23 @@ def build(dest: Path) -> None:
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(built, dest / WORKBOOK)
     for mod in extra_files():
-        (dest / mod.NAME).write_bytes(mod.content(orders))
+        for name, content in files_of(mod).items():
+            (dest / name).write_bytes(content(orders))
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    """Byte for byte, except files LibreOffice stamps with the time it saved them: a Writer document by its text, a
+    workbook by its cells."""
+    if a.suffix == ".odt":
+        from calcverify.odt import load_text
+
+        return [(x.kind, x.level, x.text) for x in load_text(a).blocks] == [(x.kind, x.level, x.text) for x in load_text(b).blocks]
+    if a.suffix == ".ods":  # likewise a workbook: its cells
+        from calcverify.ods import load
+
+        wa, wb = load(a), load(b)
+        return wa.sheet_names() == wb.sheet_names() and all(wa.sheet(n).snapshot() == wb.sheet(n).snapshot() for n in wa.sheet_names())
+    return a.read_bytes() == b.read_bytes()
 
 
 def main() -> int:
@@ -227,13 +254,13 @@ def main() -> int:
     args = ap.parse_args()
     if not args.check:
         build(START)
-        print("wrote " + ", ".join(str(START / n) for n in [WORKBOOK] + [m.NAME for m in extra_files()]))
+        print("wrote " + ", ".join(str(START / n) for n in [WORKBOOK] + extra_names()))
         return 0
     from calcverify.ods import load
 
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp))
-        same_files = {m.NAME: (Path(tmp) / m.NAME).read_bytes() == (START / m.NAME).read_bytes() for m in extra_files()}
+        same_files = {n: _same_file(Path(tmp) / n, START / n) for n in extra_names()}
         a, b = load(Path(tmp) / WORKBOOK), load(START / WORKBOOK)
         same_cells = all(a.sheet(n).snapshot() == b.sheet(n).snapshot() for n in a.sheet_names()) and a.sheet_names() == b.sheet_names()
     for name, same in same_files.items():

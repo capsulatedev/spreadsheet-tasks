@@ -7,7 +7,8 @@ from typing import Dict, List
 
 from ..core import Task
 
-# In the order the README lists them: easy, medium, hard, then the two public demos.
+# In the order the README lists them: easy, medium, hard, the two public demos, then the long tasks and the frontier
+# tasks (private).
 IDS = [
     "demo-dollar-format-xlsx",
     "demo-margin-percent",
