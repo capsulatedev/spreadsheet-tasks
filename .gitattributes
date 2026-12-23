@@ -3,3 +3,4 @@ calcverify/start/*.csv -text
 *.ods binary
 *.xlsx binary
 *.odt binary
+*.webp binary

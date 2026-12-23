@@ -17,7 +17,19 @@ The exact instructions are in [`runner/tasks.json`](runner/tasks.json) (`prompt`
 workbook is the Q4 2026 orders of Larkspur Trail Supply, a fictional outdoor retailer (60 orders, 12 products,
 8 sales reps).
 
-Recordings of Claude doing each task on a Capsulate desktop: [`recordings/`](recordings/).
+## Watch Claude do them
+
+Claude (`claude-opus-5-6`, medium effort) on a Capsulate desktop with only screenshot, mouse and keyboard tools,
+recorded in real time. Both runs passed their verifier. They play here in a loop; the same runs as MP4 files are in
+[`recordings/`](recordings/).
+
+**demo-margin-percent** (medium task, 5 model turns, 23 seconds)
+
+![Claude adds a Margin % column to the product list in LibreOffice Calc, as formulas with one decimal place](recordings/demo-margin-percent.webp)
+
+**demo-dollar-format-xlsx** (easy task, 8 model turns, 38 seconds)
+
+![Claude formats the prices as US dollars with two decimals in LibreOffice Calc and saves an Excel copy](recordings/demo-dollar-format-xlsx.webp)
 
 ## Why trust a score
 
